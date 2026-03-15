@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>タスク管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Yu Gothic', YuGothic, sans-serif;
+            background: #000;
+            color: #fff;
+            padding-bottom: 70px;
+        }
+        
+        .header {
+            background: #000;
+            padding: 20px 20px 15px;
+            border-bottom: 1px solid #222;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+        
+        .user-info {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+        
+        .nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #111;
+            border-top: 1px solid #222;
+            display: flex;
+            z-index: 1000;
+        }
+        
+        .nav-item {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            color: #666;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-top: 2px solid transparent;
+        }
+        
+        .nav-item.active {
+            color: #fff;
+            border-top-color: #fff;
+        }
+        
+        .nav-icon {
+            font-size: 20px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .content {
+            padding: 0;
+            min-height: calc(100vh - 150px);
+        }
+        
+        .page {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .task-list {
+            padding: 0;
+        }
+        
+        .task-item {
+            background: #111;
+            margin: 0 0 1px 0;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: background 0.2s;
+        }
+        
+        .task-item:active {
+            background: #1a1a1a;
+        }
+        
+        .task-checkbox {
+            width: 22px;
+            height: 22px;
+            border: 2px solid #333;
+            border-radius: 50%;
+            cursor: pointer;
+            flex-shrink: 0;
+            position: relative;
+            transition: all 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        
+        .task-checkbox:checked {
+            background: #fff;
+            border-color: #fff;
+        }
+        
+        .task-checkbox:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #000;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .task-content {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .task-text {
+            font-size: 15px;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        
+        .task-text.completed {
+            color: #666;
+            text-decoration: line-through;
+        }
+        
+        .task-memo {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+            line-height: 1.3;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+        
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.3;
+        }
+        
+        .week-container {
+            padding: 16px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .week-scroll {
+            display: flex;
+            gap: 12px;
+            min-width: min-content;
+        }
+        
+        .day-card {
+            background: #111;
+            border-radius: 12px;
+            min-width: 140px;
+            padding: 16px;
+            flex-shrink: 0;
+        }
+        
+        .day-card.today {
+            background: #1a1a1a;
+            border: 1px solid #333;
+        }
+        
+        .day-label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+        
+        .day-label.today {
+            color: #fff;
+        }
+        
+        .day-task-item {
+            padding: 8px 0;
+            border-top: 1px solid #222;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        
+        .day-task-item:first-child {
+            border-top: none;
+            padding-top: 0;
+        }
+        
+        .day-task-time {
+            font-size: 11px;
+            color: #999;
+            margin-bottom: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .attendance-grid {
+            padding: 20px;
+        }
+        
+        .time-card {
+            background: #111;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 16px;
+        }
+        
+        .time-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 12px 0;
+        }
+        
+        .time-row:not(:last-child) {
+            border-bottom: 1px solid #1a1a1a;
+        }
+        
+        .time-label {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .time-value {
+            font-size: 32px;
+            font-weight: 300;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -1px;
+        }
+        
+        .time-value.work {
+            font-size: 28px;
+        }
+        
+        .btn {
+            background: #fff;
+            color: #000;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 12px;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+            opacity: 0.8;
+        }
+        
+        .btn.secondary {
+            background: #1a1a1a;
+            color: #fff;
+        }
+        
+        .login-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: #000;
+        }
+        
+        .login-box {
+            width: 100%;
+            max-width: 360px;
+        }
+        
+        .login-title {
+            font-size: 32px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            letter-spacing: -1px;
+        }
+        
+        .login-subtitle {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 32px;
+        }
+        
+        .input-field {
+            background: #111;
+            border: 1px solid #222;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 15px;
+            color: #fff;
+            width: 100%;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #444;
+            background: #1a1a1a;
+        }
+        
+        .input-field::placeholder {
+            color: #444;
+        }
+        
+        .error-msg {
+            color: #ff4444;
+            font-size: 13px;
+            margin-top: 8px;
+            text-align: center;
+        }
+        
+        .section-header {
+            padding: 16px 20px 8px;
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+        
+        .add-task-form {
+            padding: 16px 20px;
+            background: #111;
+            border-bottom: 1px solid #222;
+            display: flex;
+            gap: 8px;
+        }
+        
+        .task-input {
+            flex: 1;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 15px;
+            color: #fff;
+            transition: all 0.2s;
+        }
+        
+        .task-input:focus {
+            outline: none;
+            border-color: #555;
+            background: #222;
+        }
+        
+        .task-input::placeholder {
+            color: #555;
+        }
+        
+        .btn-add {
+            background: #fff;
+            color: #000;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        
+        .btn-add:active {
+            transform: scale(0.95);
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div id="loginPage" class="login-wrapper">
+        <div class="login-box">
+            <h1 class="login-title">タスク管理</h1>
+            <p class="login-subtitle">クラウド同期でどこでもアクセス</p>
+            
+            <input type="email" class="input-field" id="loginEmail" placeholder="メールアドレス">
+            <input type="password" class="input-field" id="loginPassword" placeholder="パスワード">
+            
+            <button class="btn" onclick="doLogin()">ログイン</button>
+            <p id="loginError" class="error-msg"></p>
+        </div>
+    </div>
+
+    <div id="mainApp" style="display: none;">
+        <div class="header">
+            <h1>Tasks</h1>
+            <div class="user-info" id="userEmail"></div>
+        </div>
+
+        <div class="content">
+            <div id="todayPage" class="page active">
+                <div class="section-header">今日のタスク</div>
+                
+                <!-- タスク追加フォーム -->
+                <div class="add-task-form">
+                    <input type="text" class="task-input" id="taskInput" placeholder="新しいタスク...">
+                    <button class="btn-add" onclick="addTask()">追加</button>
+                </div>
+                
+                <div id="todayTasks" class="task-list"></div>
+            </div>
+
+            <div id="weekPage" class="page">
+                <div class="section-header">今週のスケジュール</div>
+                <div class="week-container">
+                    <div class="week-scroll" id="weekGrid"></div>
+                </div>
+            </div>
+
+            <div id="attendancePage" class="page">
+                <div class="attendance-grid">
+                    <div class="time-card">
+                        <div class="time-row">
+                            <span class="time-label">出勤</span>
+                            <span class="time-value" id="checkinTime">--:--</span>
+                        </div>
+                        <div class="time-row">
+                            <span class="time-label">退勤</span>
+                            <span class="time-value" id="checkoutTime">--:--</span>
+                        </div>
+                        <div class="time-row">
+                            <span class="time-label">勤務時間</span>
+                            <span class="time-value work" id="workTime">--:--</span>
+                        </div>
+                    </div>
+                    
+                    <button class="btn" onclick="doCheckin()">出勤を記録</button>
+                    <button class="btn secondary" onclick="doCheckout()">退勤を記録</button>
+                </div>
+            </div>
+        </div>
+
+        <nav class="nav">
+            <div class="nav-item active" onclick="switchTab('today', event)">
+                <span class="nav-icon">●</span>
+                今日
+            </div>
+            <div class="nav-item" onclick="switchTab('week', event)">
+                <span class="nav-icon">◐</span>
+                週間
+            </div>
+            <div class="nav-item" onclick="switchTab('attendance', event)">
+                <span class="nav-icon">○</span>
+                出退勤
+            </div>
+        </nav>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+        import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyABq6yZrnakzuDaq-vH783_CasVxB8Hwjs",
+            authDomain: "taskmanagkieba2026.firebaseapp.com",
+            databaseURL: "https://taskmanagkieba2026-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "taskmanagkieba2026",
+            storageBucket: "taskmanagkieba2026.firebasestorage.app",
+            messagingSenderId: "151767391775",
+            appId: "1:151767391775:web:5a66fb45bee955460c3f2a"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const auth = getAuth(app);
+
+        let currentUser = null;
+        let tasksData = {};
+
+        window.doLogin = async function() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const errorEl = document.getElementById('loginError');
+            
+            if (!email || !password) {
+                errorEl.textContent = 'メールアドレスとパスワードを入力してください';
+                return;
+            }
+            
+            try {
+                errorEl.textContent = '';
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                currentUser = userCredential.user;
+                document.getElementById('userEmail').textContent = email;
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'block';
+                
+                loadTasks();
+            } catch (error) {
+                if (error.code === 'auth/invalid-credential') {
+                    errorEl.textContent = 'メールアドレスまたはパスワードが正しくありません';
+                } else {
+                    errorEl.textContent = 'ログインに失敗しました';
+                }
+            }
+        };
+
+        function loadTasks() {
+            if (!currentUser) return;
+            
+            const tasksRef = ref(db, `users/${currentUser.uid}/tasks`);
+            onValue(tasksRef, (snapshot) => {
+                tasksData = snapshot.val() || {};
+                updateUI();
+            });
+        }
+
+        function updateUI() {
+            updateTodayTasks();
+            updateWeekSchedule();
+            updateAttendance();
+        }
+
+        function updateTodayTasks() {
+            const container = document.getElementById('todayTasks');
+            const tasks = tasksData.today_tasks || [];
+            
+            if (tasks.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-icon">○</div><div>タスクはありません</div></div>';
+                return;
+            }
+            
+            container.innerHTML = tasks.map((task, index) => {
+                const text = String(task.text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const memo = task.memo ? String(task.memo).replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+                return `<div class="task-item">
+                    <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''} 
+                           onchange="toggleTask(${index})">
+                    <div class="task-content">
+                        <div class="task-text ${task.completed ? 'completed' : ''}">${text}</div>
+                        ${memo ? `<div class="task-memo">${memo}</div>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function updateWeekSchedule() {
+            const weekdays = ['月', '火', '水', '木', '金', '土', '日'];
+            const weekdaysFull = ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '日曜日'];
+            const today = new Date().getDay();
+            const todayIndex = today === 0 ? 6 : today - 1;
+            
+            const weeklyTasks = tasksData.weekly_tasks || {};
+            
+            const grid = document.getElementById('weekGrid');
+            grid.innerHTML = weekdays.map((day, index) => {
+                const tasks = weeklyTasks[weekdaysFull[index]] || [];
+                const isToday = index === todayIndex;
+                
+                const tasksHtml = tasks.length === 0 ? 
+                    '<div style="color: #333; font-size: 13px; padding: 12px 0;">予定なし</div>' :
+                    tasks.map(task => {
+                        const taskObj = typeof task === 'object' ? task : {text: task};
+                        const time = taskObj.time || '';
+                        const text = String(taskObj.text || task).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        return `<div class="day-task-item">
+                            ${time ? `<div class="day-task-time">${time}</div>` : ''}
+                            <div>${text}</div>
+                        </div>`;
+                    }).join('');
+                
+                return `<div class="day-card ${isToday ? 'today' : ''}">
+                    <div class="day-label ${isToday ? 'today' : ''}">${day}曜日</div>
+                    ${tasksHtml}
+                </div>`;
+            }).join('');
+        }
+
+        function updateAttendance() {
+            const today = new Date().toISOString().split('T')[0];
+            const attendance = tasksData.attendance?.[today] || {};
+            
+            document.getElementById('checkinTime').textContent = attendance.checkin || '--:--';
+            document.getElementById('checkoutTime').textContent = attendance.checkout || '--:--';
+            
+            if (attendance.checkin && attendance.checkout) {
+                const checkin = new Date('2000-01-01 ' + attendance.checkin);
+                const checkout = new Date('2000-01-01 ' + attendance.checkout);
+                const diff = (checkout - checkin) / 1000 / 60 / 60;
+                const hours = Math.floor(diff);
+                const minutes = Math.round((diff - hours) * 60);
+                document.getElementById('workTime').textContent = `${hours}h ${minutes}m`;
+            } else {
+                document.getElementById('workTime').textContent = '--:--';
+            }
+        }
+
+        window.toggleTask = async function(index) {
+            if (!currentUser) return;
+            const tasks = tasksData.today_tasks || [];
+            tasks[index].completed = !tasks[index].completed;
+            await set(ref(db, `users/${currentUser.uid}/tasks/today_tasks`), tasks);
+        };
+
+        window.addTask = async function() {
+            if (!currentUser) return;
+            
+            const input = document.getElementById('taskInput');
+            const taskText = input.value.trim();
+            
+            if (!taskText) return;
+            
+            const tasks = tasksData.today_tasks || [];
+            tasks.push({
+                text: taskText,
+                completed: false,
+                memo: ''
+            });
+            
+            await set(ref(db, `users/${currentUser.uid}/tasks/today_tasks`), tasks);
+            input.value = '';
+        };
+
+        window.doCheckin = async function() {
+            if (!currentUser) return;
+            const now = new Date();
+            const time = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+            const today = now.toISOString().split('T')[0];
+            await set(ref(db, `users/${currentUser.uid}/tasks/attendance/${today}/checkin`), time);
+        };
+
+        window.doCheckout = async function() {
+            if (!currentUser) return;
+            const now = new Date();
+            const time = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+            const today = now.toISOString().split('T')[0];
+            await set(ref(db, `users/${currentUser.uid}/tasks/attendance/${today}/checkout`), time);
+        };
+
+        window.switchTab = function(tab, event) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            document.getElementById(tab + 'Page').classList.add('active');
+        };
+    </script>
+</body>
+</html>
